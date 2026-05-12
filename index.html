@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc Nghiệm Từ Vựng HSK 2</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap');
+        
+        :root { 
+            --primary: #457b9d; 
+            --secondary: #1d3557; 
+            --bg: #f8f9fa; 
+            --correct: #2ecc71; 
+            --wrong: #e74c3c;
+            --option-bg: #ffffff;
+            --option-hover: #e8f4f8;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--bg); 
+            margin: 0; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+        }
+        
+        .container { 
+            background: white; 
+            width: 95%; 
+            max-width: 800px; 
+            padding: 35px; 
+            border-radius: 20px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+            text-align: center; 
+        }
+        
+        .screen { display: none; }
+        .active { display: block; animation: fadeIn 0.4s; }
+        
+        h1 { color: var(--secondary); margin-bottom: 20px; }
+        
+        /* Font chữ Hán Kaiti */
+        .chinese-text { 
+            font-family: "Kaiti", "STKaiti", "楷体", serif !important; 
+            font-size: 32px; font-weight: normal; color: #d90429;
+        }
+
+        /* MENU SCREEN */
+        .menu-btn {
+            display: block; width: 80%; max-width: 500px; margin: 20px auto;
+            background: white; color: var(--secondary); border: 2px solid var(--primary);
+            padding: 20px; border-radius: 12px; font-size: 20px; font-weight: bold;
+            cursor: pointer; transition: 0.3s; text-align: left; position: relative;
+        }
+        .menu-btn:hover { background: var(--option-hover); transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .menu-desc { font-size: 16px; color: #666; font-weight: normal; margin-top: 5px; }
+        .status-icon { color: var(--correct); font-size: 22px; display: none; margin-right: 5px; }
+
+        /* QUIZ SCREEN */
+        .quiz-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px dashed #ddd;
+            font-size: 18px; font-weight: bold; color: var(--secondary);
+        }
+        
+        .question-box {
+            font-size: 22px; font-weight: bold; color: #333; margin-bottom: 30px; line-height: 1.5;
+        }
+
+        .options-grid {
+            display: flex; flex-direction: column; gap: 15px;
+        }
+
+        .option-btn {
+            background: var(--option-bg); border: 2px solid #ddd; border-radius: 12px;
+            padding: 18px 25px; font-size: 20px; cursor: pointer; text-align: left;
+            transition: all 0.2s ease; display: flex; align-items: center;
+        }
+        
+        .option-btn:hover:not(.disabled) { background: var(--option-hover); border-color: var(--primary); }
+        
+        /* Trạng thái đáp án */
+        .option-btn.disabled { cursor: not-allowed; }
+        .option-btn.correct { background-color: #eafaf1; border-color: var(--correct); color: #27ae60; font-weight: bold; box-shadow: 0 0 10px rgba(46, 204, 113, 0.2); }
+        .option-btn.wrong { background-color: #fceeee; border-color: var(--wrong); color: #c0392b; opacity: 0.8; }
+
+        /* Icon chữ cái A, B, C, D */
+        .opt-letter {
+            display: inline-block; width: 35px; height: 35px; line-height: 35px;
+            background: #eee; text-align: center; border-radius: 50%; margin-right: 15px;
+            font-weight: bold; color: #555;
+        }
+        .option-btn.correct .opt-letter { background: var(--correct); color: white; }
+        .option-btn.wrong .opt-letter { background: var(--wrong); color: white; }
+
+        /* Nút Tới / Quay lại Menu */
+        .action-btns {
+            margin-top: 30px; display: flex; justify-content: space-between;
+        }
+        .btn-nav {
+            background: #f1f2f6; color: #333; border: none; padding: 12px 25px;
+            border-radius: 8px; font-size: 18px; cursor: pointer; font-weight: bold; transition: 0.2s;
+        }
+        .btn-nav:hover { background: #dfe4ea; }
+        
+        .btn-next {
+            background: var(--primary); color: white; display: none;
+        }
+        .btn-next:hover { background: #1d3557; }
+
+        /* Kết quả phản hồi */
+        #feedback-msg {
+            font-size: 20px; font-weight: bold; margin-top: 20px; min-height: 30px;
+        }
+
+        /* RESULT SCREEN */
+        .score-circle {
+            width: 130px; height: 130px; background: #e8f4f8; border: 5px solid var(--primary);
+            border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            font-size: 36px; font-weight: bold; color: var(--primary); margin: 20px auto;
+        }
+
+        /* Bảng tổng kết toàn bài */
+        .total-summary {
+            display: none; background: #eafaf1; padding: 25px; border-radius: 15px;
+            margin: 25px auto; max-width: 500px; border: 3px dashed var(--correct);
+            animation: fadeIn 0.8s;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- MÀN HÌNH CHỌN PHẦN -->
+        <div id="menu-screen" class="screen active">
+            <h1>📚 BÀI TẬP TRẮC NGHIỆM TỪ VỰNG</h1>
+            <p>Chọn phần bài tập để bắt đầu (Không tính thời gian)</p>
+            
+            <button class="menu-btn" onclick="startQuiz(1)">
+                <span id="status-1" class="status-icon">✅</span> Phần 1: Nhìn chữ Hán chọn nghĩa
+                <div class="menu-desc">Nhận diện mặt chữ và phiên âm để tìm nghĩa đúng. (10 câu)</div>
+            </button>
+            
+            <button class="menu-btn" onclick="startQuiz(2)">
+                <span id="status-2" class="status-icon">✅</span> Phần 2: Chọn chữ Hán tương ứng
+                <div class="menu-desc">Từ nghĩa tiếng Việt, tìm ra chữ Hán chính xác. (10 câu)</div>
+            </button>
+        </div>
+
+        <!-- MÀN HÌNH LÀM BÀI -->
+        <div id="quiz-screen" class="screen">
+            <div class="quiz-header">
+                <div id="part-title">Phần 1</div>
+                <div id="q-counter">Câu 1/10</div>
+            </div>
+
+            <div id="question-text" class="question-box"></div>
+
+            <div class="options-grid" id="options-area"></div>
+
+            <div id="feedback-msg"></div>
+
+            <div class="action-btns">
+                <button class="btn-nav" onclick="backToMenu()">🏠 Quay lại Menu</button>
+                <button class="btn-nav btn-next" id="btn-next" onclick="nextQuestion()">Câu tiếp theo ▶</button>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH KẾT QUẢ -->
+        <div id="result-screen" class="screen">
+            <h1>🎉 HOÀN THÀNH <span id="finish-part-title">PHẦN 1</span>!</h1>
+            <div class="score-circle">
+                <span id="final-score">10/10</span>
+            </div>
+            <p style="font-size: 18px; color: #555; margin-bottom: 20px;" id="result-comment">Rất xuất sắc!</p>
+            
+            <!-- BẢNG TỔNG KẾT TOÀN BÀI (Chỉ hiện khi xong cả 2 phần) -->
+            <div id="total-summary" class="total-summary">
+                <h2 style="color: #27ae60; margin-top: 0; margin-bottom: 10px;">🏆 TỔNG KẾT TOÀN BÀI 🏆</h2>
+                <p style="font-size: 18px; color: #333; margin-bottom: 15px;">Chúc mừng bạn đã hoàn thành xuất sắc cả 2 phần ôn tập!</p>
+                <div style="font-size: 32px; font-weight: bold; color: var(--secondary);">
+                    Tổng điểm: <span id="total-score" style="color: var(--primary);">20/20</span>
+                </div>
+            </div>
+
+            <button class="btn-nav" style="background: var(--primary); color: white;" onclick="backToMenu()">🏠 Trở về Menu chính</button>
+        </div>
+    </div>
+
+    <!-- Âm thanh -->
+    <audio id="snd-click" preload="auto"><source src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3" type="audio/mpeg"></audio>
+    <audio id="snd-win" preload="auto"><source src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3" type="audio/mpeg"></audio>
+    <audio id="snd-wrong" preload="auto"><source src="https://assets.mixkit.co/active_storage/sfx/2955/2955-preview.mp3" type="audio/mpeg"></audio>
+
+    <script>
+        // --- DỮ LIỆU CÂU HỎI ---
+        const dataPart1 = [
+            { q: 'Từ <span class="chinese-text">报纸</span> (bàozhǐ) có nghĩa là gì?', opts: ['Sữa bò', 'Tờ báo', 'Đồng hồ đeo tay', 'Gian phòng'], ans: 1 },
+            { q: 'Từ <span class="chinese-text">认真</span> (rènzhēn) có nghĩa là gì?', opts: ['Nghiêm túc, cẩn thận', 'Vui vẻ, hạnh phúc', 'Bắt đầu', 'Giúp đỡ'], ans: 0 },
+            { q: 'Nghĩa của từ <span class="chinese-text">旁边</span> (pángbiān) là:', opts: ['Bên trái', 'Ở giữa', 'Bên cạnh', 'Bên phải'], ans: 2 },
+            { q: 'Từ <span class="chinese-text">介绍</span> (jièshào) mang ý nghĩa nào dưới đây?', opts: ['Nghe máy', 'Giới thiệu', 'Ngoan ngoãn', 'Đón nhận'], ans: 1 },
+            { q: 'Từ <span class="chinese-text">手表</span> (shǒubiǎo) nghĩa là gì?', opts: ['Sữa bò', 'Màu sắc', 'Chồng, ông xã', 'Đồng hồ đeo tay'], ans: 3 },
+            { q: 'Từ <span class="chinese-text">中间</span> (zhōngjiān) có nghĩa là gì?', opts: ['Ở giữa', 'Gian phòng', 'Bên trái', 'Bên phải'], ans: 0 },
+            { q: 'Từ <span class="chinese-text">已经</span> (yǐjīng) có nghĩa là gì?', opts: ['Rất, vô cùng', 'Đã, rồi', 'Bắt đầu', 'Giới thiệu'], ans: 1 },
+            { q: 'Từ <span class="chinese-text">送</span> (sòng) mang ý nghĩa nào dưới đây?', opts: ['Hỏi', 'Giúp đỡ', 'Đem, đưa, giao', 'Đón, nhận'], ans: 2 },
+            { q: 'Từ <span class="chinese-text">晚上</span> (wǎnshang) nghĩa là gì?', opts: ['Sáng sớm', 'Buổi trưa', 'Buổi chiều', 'Buổi tối'], ans: 3 },
+            { q: 'Nghĩa của từ <span class="chinese-text">颜色</span> (yánsè) là:', opts: ['Màu sắc', 'Sữa bò', 'Báo giấy', 'Đồng hồ'], ans: 0 }
+        ];
+
+        const dataPart2 = [
+            { q: 'Chữ Hán nào dưới đây có nghĩa là "vui vẻ, hạnh phúc"?', opts: ['<span class="chinese-text">快乐</span>', '<span class="chinese-text">非常</span>', '<span class="chinese-text">开始</span>', '<span class="chinese-text">颜色</span>'], ans: 0 },
+            { q: 'Để diễn tả "màu đỏ", bạn sẽ chọn từ nào?', opts: ['<span class="chinese-text">白色</span>', '<span class="chinese-text">红色</span>', '<span class="chinese-text">黑色</span>', '<span class="chinese-text">绿色</span>'], ans: 1 },
+            { q: 'Từ nào mang nghĩa là "chồng, ông xã"?', opts: ['<span class="chinese-text">丈夫</span>', '<span class="chinese-text">房间</span>', '<span class="chinese-text">生日</span>', '<span class="chinese-text">哥哥</span>'], ans: 0 },
+            { q: 'Chữ Hán mang ý nghĩa "giúp, giúp đỡ" là:', opts: ['<span class="chinese-text">送</span>', '<span class="chinese-text">接</span>', '<span class="chinese-text">帮</span>', '<span class="chinese-text">问</span>'], ans: 2 },
+            { q: 'Từ nào dưới đây có nghĩa là "bắt đầu"?', opts: ['<span class="chinese-text">已经</span>', '<span class="chinese-text">开始</span>', '<span class="chinese-text">非常</span>', '<span class="chinese-text">听话</span>'], ans: 1 },
+            { q: 'Chữ Hán nào dưới đây có nghĩa là "ngoan ngoãn, vâng lời"?', opts: ['<span class="chinese-text">认真</span>', '<span class="chinese-text">听话</span>', '<span class="chinese-text">快乐</span>', '<span class="chinese-text">准备</span>'], ans: 1 },
+            { q: 'Để diễn tả "ngày sinh, sinh nhật", bạn sẽ chọn từ nào?', opts: ['<span class="chinese-text">房间</span>', '<span class="chinese-text">报纸</span>', '<span class="chinese-text">生日</span>', '<span class="chinese-text">丈夫</span>'], ans: 2 },
+            { q: 'Từ nào mang nghĩa là "một chút, một xíu (thời gian ngắn)"?', opts: ['<span class="chinese-text">非常</span>', '<span class="chinese-text">已经</span>', '<span class="chinese-text">开始</span>', '<span class="chinese-text">一下</span>'], ans: 3 },
+            { q: 'Chữ Hán mang ý nghĩa "bên trái" là:', opts: ['<span class="chinese-text">左边</span>', '<span class="chinese-text">右边</span>', '<span class="chinese-text">中间</span>', '<span class="chinese-text">旁边</span>'], ans: 0 },
+            { q: 'Từ nào dưới đây có nghĩa là "rất, vô cùng, cực kỳ"?', opts: ['<span class="chinese-text">帮</span>', '<span class="chinese-text">非常</span>', '<span class="chinese-text">真</span>', '<span class="chinese-text">长</span>'], ans: 1 }
+        ];
+
+        // --- BIẾN TRẠNG THÁI ---
+        let currentPart = 1;
+        let currentData = [];
+        let currentIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+
+        // Lưu trữ điểm tổng kết
+        let scorePart1 = 0;
+        let scorePart2 = 0;
+        let donePart1 = false;
+        let donePart2 = false;
+
+        const letters = ['A', 'B', 'C', 'D'];
+
+        // --- HÀM XỬ LÝ ---
+        function playSnd(id) {
+            const audio = document.getElementById(id);
+            if(audio) { audio.pause(); audio.currentTime = 0; audio.play().catch(()=>{}); }
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function backToMenu() {
+            playSnd('snd-click');
+            // Cập nhật trạng thái checkmark xanh ở ngoài Menu
+            if (donePart1) document.getElementById('status-1').style.display = 'inline-block';
+            if (donePart2) document.getElementById('status-2').style.display = 'inline-block';
+            
+            showScreen('menu-screen');
+        }
+
+        function startQuiz(part) {
+            playSnd('snd-click');
+            currentPart = part;
+            currentData = (part === 1) ? dataPart1 : dataPart2;
+            currentIndex = 0;
+            score = 0;
+            
+            document.getElementById('part-title').innerText = (part === 1) ? "Phần 1: Nhìn Hán chọn Việt" : "Phần 2: Nhìn Việt chọn Hán";
+            showScreen('quiz-screen');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            hasAnswered = false;
+            const q = currentData[currentIndex];
+            
+            document.getElementById('q-counter').innerText = `Câu ${currentIndex + 1} / ${currentData.length}`;
+            document.getElementById('question-text').innerHTML = q.q;
+            document.getElementById('feedback-msg').innerText = "";
+            document.getElementById('btn-next').style.display = "none";
+
+            const optionsArea = document.getElementById('options-area');
+            optionsArea.innerHTML = "";
+            
+            q.opts.forEach((optText, index) => {
+                const btn = document.createElement('div');
+                btn.className = "option-btn";
+                btn.innerHTML = `<span class="opt-letter">${letters[index]}</span> <span>${optText}</span>`;
+                btn.onclick = () => selectOption(index, btn);
+                optionsArea.appendChild(btn);
+            });
+        }
+
+        function selectOption(selectedIndex, btnElement) {
+            if (hasAnswered) return;
+            hasAnswered = true;
+            
+            const q = currentData[currentIndex];
+            const allBtns = document.querySelectorAll('.option-btn');
+            const msgBox = document.getElementById('feedback-msg');
+
+            allBtns.forEach(btn => btn.classList.add('disabled'));
+
+            if (selectedIndex === q.ans) {
+                playSnd('snd-win');
+                btnElement.classList.add('correct');
+                score++;
+                msgBox.innerText = "✨ Chính xác!";
+                msgBox.style.color = "var(--correct)";
+            } else {
+                playSnd('snd-wrong');
+                btnElement.classList.add('wrong');
+                allBtns[q.ans].classList.add('correct');
+                msgBox.innerText = "❌ Sai rồi! Đáp án đúng là " + letters[q.ans];
+                msgBox.style.color = "var(--wrong)";
+            }
+
+            document.getElementById('btn-next').style.display = "inline-block";
+        }
+
+        function nextQuestion() {
+            playSnd('snd-click');
+            currentIndex++;
+            
+            if (currentIndex < currentData.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            showScreen('result-screen');
+            
+            document.getElementById('finish-part-title').innerText = (currentPart === 1) ? "PHẦN 1" : "PHẦN 2";
+            document.getElementById('final-score').innerText = `${score}/${currentData.length}`;
+            
+            // Lưu kết quả vào biến toàn cục
+            if (currentPart === 1) { donePart1 = true; scorePart1 = score; }
+            if (currentPart === 2) { donePart2 = true; scorePart2 = score; }
+            
+            const commentBox = document.getElementById('result-comment');
+            if (score === currentData.length) {
+                commentBox.innerText = "Thật tuyệt vời! Bạn đã làm đúng tất cả các câu. 🌟";
+            } else if (score >= currentData.length / 2) {
+                commentBox.innerText = "Làm tốt lắm! Hãy tiếp tục phát huy nhé. 👍";
+            } else {
+                commentBox.innerText = "Bạn cần ôn tập thêm từ vựng một chút nhé. Cố lên! 💪";
+            }
+
+            // Xử lý hiện Tổng Kết khi xong cả 2 phần
+            const totalSummaryDiv = document.getElementById('total-summary');
+            if (donePart1 && donePart2) {
+                const totalScore = scorePart1 + scorePart2;
+                const totalMax = dataPart1.length + dataPart2.length;
+                
+                document.getElementById('total-score').innerText = `${totalScore}/${totalMax}`;
+                totalSummaryDiv.style.display = 'block';
+            } else {
+                totalSummaryDiv.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
